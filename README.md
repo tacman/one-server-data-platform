@@ -4,6 +4,8 @@ A complete, small data platform that runs on one machine: Polars loads raw files
 
 This is the code behind the article [A complete data platform on one server: Polars, Iceberg and DuckDB, end to end](https://medium.com/@it-craftsman/a-complete-data-platform-on-one-server-polars-iceberg-and-duckdb-end-to-end-6b2513f2a8e3).
 
+The [Symfony experiment](docs/symfony-local.md) builds the four marts directly from Parquet with native PDO DuckDB. The guide includes the one-year timings and comparison with the original pipeline.
+
 ## What's inside
 
 - `compose.yaml` with three services: PostgreSQL 17 as the Iceberg catalog, Caddy serving the dashboard page, and the pipeline job (behind the `jobs` profile).

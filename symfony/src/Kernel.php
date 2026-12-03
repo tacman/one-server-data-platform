@@ -34,6 +34,7 @@ final class Kernel extends BaseKernel
                 ->tag('data_collector', ['id' => 'duckdb', 'template' => 'duckdb_profiler.html.twig'])
                 ->tag('kernel.reset', ['method' => 'reset']);
         }
+        $container->services()->set(BuildMarts::class)->tag('console.command');
         $container->services()->set(Dashboard::class)->autowire()->public();
     }
 

@@ -38,7 +38,9 @@ final class Dashboard
 
     private function readMarts(): array
     {
-        $file = getenv('TAXI_MARTS_PATH') ?: dirname(__DIR__, 2).'/data/serving/marts.duckdb';
+        $file = getenv('TAXI_MARTS_PATH') ?: (is_file(BuildMarts::FILE)
+            ? BuildMarts::FILE
+            : dirname(__DIR__, 2).'/data/serving/marts.duckdb');
         if (!is_file($file)) {
             throw new ServiceUnavailableHttpException(null, 'Run the taxi pipeline to produce marts.duckdb.');
         }
