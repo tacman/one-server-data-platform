@@ -9,10 +9,14 @@ From the repository root, with PHP 8.5, Composer, and `ext-pdo_duckdb` installed
 ~~~sh
 composer install --working-dir=symfony
 cd symfony
-symfony server:start --no-tls --port=18765
+APP_ENV=dev symfony server:start --no-tls --port=18765
 ~~~
 
-Open [the local dashboard](http://127.0.0.1:18765/). To serve a copy elsewhere, set `TAXI_MARTS_PATH` to its absolute path before starting the server. Both Composer files match [tmdb-php](https://github.com/survos/tmdb-php/tree/45f7822) byte for byte.
+Open [the local dashboard](http://127.0.0.1:18765/). To serve a copy elsewhere, set `TAXI_MARTS_PATH` to its absolute path before starting the server. Production dependencies and their locked versions match [tmdb-php](https://github.com/survos/tmdb-php/tree/45f7822). The taxi app adds one development dependency, `symfony/web-profiler-bundle`.
+
+## Inspect the DuckDB queries
+
+Open the dashboard and click **DuckDB** in the Symfony toolbar. The panel lists the SQL sent to native PDO, elapsed milliseconds for execution and fetching, and the number of rows returned. The same panel is available for JSON requests through the `X-Debug-Token-Link` response header or the [local profiler](http://127.0.0.1:18765/_profiler/). For serving and timing the dashboard without profiling, start the server with `APP_ENV=prod`.
 
 ## Produce the input
 
@@ -36,7 +40,7 @@ The check issues requests through the Symfony kernel. It compares every monthly 
 
 On this Mac, the June 2026 reference run used PostgreSQL 19.0 for the Python catalog. Ingest wrote 3,837,231 rows. After the [staging filters](../transform/models/staging/stg_trips.sql), both dashboards reported **3,647,543 trips**. All 168 weekday/hour counts and ten ranked zone revenues matched. JFK Airport led at **$11,488,885.98**.
 
-Using Symfony 8.2.0, PHP-FPM 8.5.13, pdo_duckdb 2.0.1.0 and DuckDB 2.0.1, median local HTTP latency over 20 sequential requests per route after warm-up was **29.0 ms** for HTML and **28.7 ms** for JSON. These timings cover serving the finished June file. Ingestion and mart construction run separately.
+Using Symfony 8.2.0, PHP-FPM 8.5.13, pdo_duckdb 2.0.1.0 and DuckDB 2.0.1, median local HTTP latency in production mode over 20 sequential requests per route after warm-up was **29.0 ms** for HTML and **28.7 ms** for JSON. These timings cover serving the finished June file. Ingestion and mart construction run separately.
 
 ## Where to move the boundary next
 

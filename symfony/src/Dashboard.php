@@ -10,8 +10,10 @@ use Twig\Environment;
 
 final class Dashboard
 {
-    public function __construct(private readonly Environment $twig)
-    {
+    public function __construct(
+        private readonly Environment $twig,
+        private readonly ?DuckDbCollector $collector = null,
+    ) {
     }
 
     public function page(): Response
@@ -52,10 +54,21 @@ final class Dashboard
         ]);
 
         return [
-            'monthly' => $db->query("SELECT strftime(month, '%Y-%m') AS month, trips FROM mart_monthly ORDER BY month")->fetchAll(),
-            'hourly' => $db->query('SELECT weekday, hour, trips FROM mart_hourly ORDER BY weekday, hour')->fetchAll(),
-            'zones' => $db->query('SELECT zone, sum(revenue) AS revenue FROM fct_daily_zone
-                WHERE zone IS NOT NULL GROUP BY zone ORDER BY revenue DESC, zone LIMIT 10')->fetchAll(),
+            'monthly' => $this->select($db, "SELECT strftime(month, '%Y-%m') AS month, trips FROM mart_monthly ORDER BY month"),
+            'hourly' => $this->select($db, 'SELECT weekday, hour, trips FROM mart_hourly ORDER BY weekday, hour'),
+            'zones' => $this->select($db, 'SELECT zone, sum(revenue) AS revenue FROM fct_daily_zone
+                WHERE zone IS NOT NULL GROUP BY zone ORDER BY revenue DESC, zone LIMIT 10'),
         ];
+    }
+
+    private function select(PDO $db, string $sql): array
+    {
+        $start = hrtime(true);
+        try {
+            $rows = $db->query($sql)->fetchAll();
+            return $rows;
+        } finally {
+            $this->collector?->record($sql, (hrtime(true) - $start) / 1e6, isset($rows) ? count($rows) : null);
+        }
     }
 }

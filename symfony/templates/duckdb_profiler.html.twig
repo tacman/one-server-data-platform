@@ -1,0 +1,23 @@
+{% extends '@WebProfiler/Profiler/layout.html.twig' %}
+
+{% block toolbar %}
+    {% set icon %}<span class="sf-toolbar-label">DuckDB</span> <span class="sf-toolbar-value">{{ collector.queries|length }}</span>{% endset %}
+    {% set text %}<div class="sf-toolbar-info-piece"><b>SQL queries</b><span>{{ collector.queries|length }}</span></div>{% endset %}
+    {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', {link: profiler_url, accessible_label: 'DuckDB queries'}) }}
+{% endblock %}
+
+{% block menu %}
+    <span class="label"><strong>DuckDB</strong><span class="count">{{ collector.queries|length }}</span></span>
+{% endblock %}
+
+{% block panel %}
+    <h2>DuckDB queries</h2>
+    {% if collector.queries %}
+        <table><thead><tr><th>SQL</th><th>Execute and fetch (ms)</th><th>Rows returned</th></tr></thead>
+        <tbody>{% for query in collector.queries %}
+            <tr><td><pre>{{ query.sql }}</pre></td><td>{{ query.ms|number_format(3) }}</td><td>{{ query.rows ?? 'Failed' }}</td></tr>
+        {% endfor %}</tbody></table>
+    {% else %}
+        <p>This request ran no DuckDB queries.</p>
+    {% endif %}
+{% endblock %}
