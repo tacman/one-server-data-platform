@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NYC yellow taxi trips</title>
+    <style>
+        :root { font: 100%/1.5 system-ui, sans-serif; color: #202d32; background: #fafaf7; }
+        body { max-width: 65rem; margin: 2rem auto; padding: 0 1rem; }
+        h1 { border-bottom: 5px solid #e4ab24; padding-bottom: .5rem; }
+        section { overflow-x: auto; margin-bottom: 2rem; }
+        table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+        td, th { border-bottom: 1px solid #d9deda; text-align: right; padding: .35rem .6rem; }
+        tr > :first-child { text-align: left; }
+        a { color: #185a63; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>NYC yellow taxi trips</h1>
+    <section>
+        <h2>Trips per month</h2>
+        <table><thead><tr><th>Pickup month</th><th>Trips</th></tr></thead>
+        <tbody>{% for row in monthly %}<tr><th scope="row">{{ row.month }}</th><td>{{ row.trips|number_format }}</td></tr>{% endfor %}</tbody></table>
+    </section>
+    <section>
+        <h2>Top 10 pickup zones by revenue</h2>
+        <table><thead><tr><th>Zone</th><th>Revenue (USD)</th></tr></thead>
+        <tbody>{% for row in zones %}<tr><th scope="row">{{ row.zone }}</th><td>${{ row.revenue|number_format(2) }}</td></tr>{% endfor %}</tbody></table>
+    </section>
+    <section>
+        <h2>Trips by hour and weekday</h2>
+        <table><thead><tr><th>Pickup hour</th>{% for day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}<th>{{ day }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for hour in 0..23 %}
+            <tr><th scope="row">{{ '%02d:00'|format(hour) }}</th>{% for day in 1..7 %}<td>{{ (hours[hour][day] ?? 0)|number_format }}</td>{% endfor %}</tr>
+        {% endfor %}</tbody></table>
+    </section>
+    <a href="{{ path('dashboard_data') }}">Dashboard data (JSON)</a>
+</main>
+</body>
+</html>
