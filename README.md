@@ -1,10 +1,14 @@
-# One-server data platform
+# A one-server DuckDB experiment with Symfony
 
-A complete, small data platform that runs on one machine: Polars loads raw files into Apache Iceberg tables, dbt on DuckDB builds the marts, and a static page shows the dashboard. It uses a year of NYC yellow taxi trips as test data.
+Could a small Symfony app reproduce the original dashboard by reading a year of NYC taxi Parquet files directly through native PDO DuckDB? That was the experiment behind this fork. We kept the shell downloader, zone lookup and four SQL models so we could compare the results table by table.
 
-This is the code behind the article [A complete data platform on one server: Polars, Iceberg and DuckDB, end to end](https://medium.com/@it-craftsman/a-complete-data-platform-on-one-server-polars-iceberg-and-duckdb-end-to-end-6b2513f2a8e3).
+With the twelve monthly files already downloaded, the Symfony command rebuilt all four tables in **4.84 seconds** in a Linux container limited to two CPUs and 2 GiB of RAM. The container peaked at **635 MiB**. All four tables matched the Python-built reference within floating-point tolerance. [Run the experiment and reproduce the comparison](docs/symfony-local.md)
 
-The [Symfony experiment](docs/symfony-local.md) builds the four marts directly from Parquet with native PDO DuckDB. The guide includes the one-year timings and comparison with the original pipeline.
+Thank you to **Toni Höltke (IT-Craftsman)** for the article and for publishing the code behind it. The idea of following a full year of real trips from download to dashboard on one machine gave us a concrete question to try in PHP. The published SQL and measurements gave us a way to check our answer. [Read the article](https://medium.com/@it-craftsman/a-complete-data-platform-on-one-server-polars-iceberg-and-duckdb-end-to-end-6b2513f2a8e3) · [Explore Toni’s original project](https://github.com/it-craftsman/one-server-data-platform)
+
+## Original Python pipeline
+
+The setup and measurements below describe Toni’s Polars, Iceberg and dbt implementation.
 
 ## What's inside
 
