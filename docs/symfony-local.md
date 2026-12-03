@@ -1,19 +1,29 @@
-# Local Symfony port of the taxi pipeline
+# Run Symfony beside the Python taxi pipeline
 
-Start with one published taxi month. Load it twice, build the same four marts, and reconcile the outputs against this repository's pinned Python/dbt pipeline before running a year. Keep the original scripts and SQL available as the reference.
+**First result:** one Symfony console command reads the same committed Iceberg snapshot as dbt, calculates trips and revenue per month, and prints the answers and elapsed time. Python keeps running the complete reference pipeline. All new PHP code goes in `symfony/`, with the exact composer.json and composer.lock from [tmdb-php](https://github.com/survos/tmdb-php/tree/45f7822).
 
-## Local baseline
+## 1. Get a reference result
 
-The fork starts from it-craftsman/one-server-data-platform at a1f60c9. The Composer manifest and lockfile are byte-identical to [survos/tmdb-php at 45f7822](https://github.com/survos/tmdb-php/tree/45f7822). This intentionally retains the root Composer name and the existing Survos Search and AI Chat dependencies. Neither package needs to run in the batch job. The native PDO driver executes ETL SQL; the SearchBundle DuckDbAdapter is available for interactive search.
+Run [the existing job](../pipeline/job.sh) for one published month, such as June 2026. Keep its fetcher, Polars/PyIceberg writer, PostgreSQL catalog, dbt models, zone CSV and report. The local comparison uses one PostgreSQL 19 catalog for both sides. Point the Python job at a dedicated database on the existing `survos_postgres19` through a local Compose override and leave upstream's PostgreSQL 17 service definition available for reproducing the original setup. Keep the password in local configuration.
 
-The development machine has PHP 8.5.13, Symfony 8.2.0 in the lockfile, pdo_pgsql, and pdo_duckdb 2.0.1.0 embedding DuckDB 2.0.1. PostgreSQL 19.0 answered a server-side version query in the existing survos_postgres19 container on host port 5432. The avro, httpfs and iceberg extensions loaded through the actual PHP driver in an isolated extension directory. These are environment checks. A taxi month has yet to be ingested or timed in this fork.
+Capture the exact `metadata_location` that the job passes to dbt, the raw-file checksum, and the rows from `mart_monthly`. The warehouse contains absolute file paths. Give the PHP runner read access to the same data at the same path as Python (`/platform/data` in the upstream container). Leave the upstream marts file and site to their existing writer.
 
-## First implementation
+## 2. Run the same query from PHP
 
-1. **Reproduce the reference.** Give the existing PostgreSQL 19 server a dedicated local database and role for the PyIceberg SQL catalog. Configure the writer and the reference run with the same stable absolute warehouse path. Keep raw downloads outside the web root. Choose a month from the published reference interval, download once with the upstream size/resume checks, and record its SHA-256. Run the pinned Polars/PyIceberg ingestion and dbt models against it. Preserve its snapshot ID, metadata location, model results and six tests.
-2. **Add one Symfony command.** Use the installed Console component and a small kernel to expose the proposed entry point `bin/console app:taxi:build YYYY-MM`. Hold one OS file lock per warehouse. For the first pass, invoke the pinned Python ingestion from a local virtual environment and return its committed metadata location. It already casts the twelve columns, checks the half-open pickup-month interval, and replaces that month in a single Iceberg commit. Read the catalog's current pointer after success. DuckDB can read that metadata file directly; its documented catalog write path requires an Iceberg REST catalog. PostgreSQL's existing PyIceberg SQL catalog alone does not supply that API. [Reference ingestion](../pipeline/ingest.py) · [DuckDB Iceberg documentation](https://duckdb.org/docs/2.0/core_extensions/iceberg/overview)
-3. **Build the marts using native PDO.** Open a uniquely named DuckDB staging file. Load the matching Iceberg extension, scan the exact committed metadata file and import the checked-in zone CSV. Reuse the staging SQL and four model SELECTs, resolving the few dbt references explicitly. Preserve the original positive-distance, positive-amount and dropoff-time filters, NULL handling, joins, and the hourly median. Apply the six uniqueness/non-null checks plus cross-model trip and revenue reconciliation. [Models and tests](../transform/models)
-4. **Publish a complete build.** Close the writer after checkpointing. Render the existing three chart datasets into a static Twig page. Put the closed database and page in one versioned directory and atomically update the current-build pointer after validation. Readers keep serving the previous successful page during a build or a failure. Add one rerun test using the same file and a second month to confirm replacement leaves the other month intact. [Reference report](../pipeline/report.py)
-5. **Measure before scheduling.** Record per-stage elapsed time, input bytes, row counts, process or container peak memory, and DuckDB peak spill. Start with the upstream four threads, 1500 MB memory and 20 GB maximum spill **only if the writable local volume has headroom**. Give each build its own disk-backed temp directory. Capture the effective settings in that same connection and retain the full native error. Time one month cold, one unchanged rerun, and finally the same 12 months. The author's 47,106,693 rows and 35.4 seconds are reference-machine measurements. [Upstream baseline](../README.md) · [Survos spill diagnostics](https://github.com/survos/mono/issues/99)
+Proposed entry point, from the sibling directory:
 
-The first milestone is one Symfony command producing all four reconciled marts and three charts from a real month, followed by a successful rerun and a forced failure that preserves the last published page. After that measurement, decide whether replacing the remaining Python Iceberg writer warrants running a REST catalog.
+~~~sh
+php bin/console taxi:monthly --metadata="$METADATA_LOCATION"
+~~~
+
+Use native PDO DuckDB to load the Iceberg extension and query `iceberg_scan` at that explicit metadata location. Apply the exact [staging filters](../transform/models/staging/stg_trips.sql) and [monthly aggregation](../transform/models/marts/mart_monthly.sql). Return all six monthly columns, plus a separate elapsed-time measurement. Keep the scan, grouping and sums in DuckDB. PHP receives one result row per month. This first command needs neither its own ingestion nor its own copy of the trip rows.
+
+Compare counts exactly and numeric aggregates at a declared floating-point tolerance. Then run the same command for the author's 12-month interval. Record first and repeat query times on the same snapshot. Compare equivalent queries on the same machine and keep ingest, dbt startup and report rendering separate from query time. Use matching DuckDB thread, memory and spill limits for both runs.
+
+## 3. Decide after measuring
+
+If the monthly result agrees, add the zone dimension, daily zone fact and hourly mart in `symfony/var/marts.duckdb`. Reuse the source SQL and its six tests. Compare the three dashboard datasets to the Python outputs. A Twig page or a PHP ingestion experiment can follow if either answers a question the comparison raises.
+
+The author's published baseline is **47,106,693 trips**, 770 MB of raw Parquet and 35.4 seconds for the full backfill from downloaded files to dashboard on their machine. Those are reference numbers. The local taxi pipeline has yet to be timed. [Upstream measurements](../README.md#measured-numbers)
+
+**Verified locally:** PostgreSQL 19.0 is running on port 5432. PHP 8.5.13 exposes both PDO drivers. Its native DuckDB 2.0.1 engine loaded `iceberg`, `avro` and `httpfs` in an isolated extension directory. The Symfony dependencies resolve to the same lockfile used for the TMDB app.
